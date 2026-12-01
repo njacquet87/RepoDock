@@ -27,11 +27,13 @@ withDefaults(defineProps<{
   font: inherit;
   cursor: pointer;
   transition: opacity 0.15s, background-color 0.15s;
+  color: var(--color);
 }
 
 .btn:hover:not(:disabled) {
   background-color: var(--bg-hover);
   border-color: var(--border-hover);
+  color: var(--color-hover);
 }
 
 .btn:active:not(:disabled) {
@@ -45,11 +47,13 @@ withDefaults(defineProps<{
 
 /* Each variant defines its own variables */
 .btn--primary {
-  --bg: var(--indigo-3);
-  --bg-hover: var(--indigo-4);
-  --bg-active: var(--indigo-5);
-  --border: var(--indigo-7);
-  --border-hover: var(--indigo-8);
+  --bg: var(--color-3);
+  --bg-hover: var(--color-4);
+  --bg-active: var(--color-5);
+  --border: var(--color-7);
+  --border-hover: var(--color-8);
+  --color: var(--color-11);
+  --color-hover: var(--color-12);
 }
 
 .btn--success {
@@ -58,6 +62,8 @@ withDefaults(defineProps<{
   --bg-active: var(--green-5);
   --border: var(--green-7);
   --border-hover: var(--green-8);
+  --color: var(--green-11);
+  --color-hover: var(--green-12);
 }
 
 .btn--danger {
@@ -66,6 +72,8 @@ withDefaults(defineProps<{
   --bg-active: var(--red-5);
   --border: var(--red-7);
   --border-hover: var(--red-8);
+  --color: var(--red-11);
+  --color-hover: var(--red-12);
 }
 
 .btn--warning {
@@ -74,5 +82,7 @@ withDefaults(defineProps<{
   --bg-active: var(--yellow-5);
   --border: var(--yellow-7);
   --border-hover: var(--yellow-8);
+  --color: var(--yellow-11);
+  --color-hover: var(--yellow-12);
 }
 </style>

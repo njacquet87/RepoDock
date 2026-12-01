@@ -1,18 +1,31 @@
 :root {
-    --body-bg: #191919;
+    --body-bg: #242424;
 
-	--indigo-1: #11131f;
-	--indigo-2: #141726;
-	--indigo-3: #182449;
-	--indigo-4: #1d2e62;
-	--indigo-5: #253974;
-	--indigo-6: #304384;
-	--indigo-7: #3a4f97;
-	--indigo-8: #435db1;
-	--indigo-9: #3e63dd;
-	--indigo-10: #5472e4;
-	--indigo-11: #9eb1ff;
-	--indigo-12: #d6e1ff;
+    --app-background: var(--color-1);
+    --subtle-background: var(--color-2);
+    --ui-element-background: var(--color-3);
+    --hovered-ui-background: var(--color-4);
+    --active-ui-background: var(--color-5);
+    --subtle-border: var(--color-6);
+    --ui-border: var(--color-7);
+    --hovered-ui-border: var(--color-8);
+    --solid-background: var(--color-9);
+    --hovered-solid-background: var(--color-10);
+    --low-contrast-text: var(--color-11);
+    --high-contrast-text: var(--color-12);
+
+	--color-1: #11131f;
+	--color-2: #141726;
+	--color-3: #182449;
+	--color-4: #1d2e62;
+	--color-5: #253974;
+	--color-6: #304384;
+	--color-7: #3a4f97;
+	--color-8: #435db1;
+	--color-9: #3e63dd;
+	--color-10: #5472e4;
+	--color-11: #9eb1ff;
+	--color-12: #d6e1ff;
 
 	--green-3: #132d21;
 	--green-4: #113b29;

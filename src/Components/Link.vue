@@ -1,24 +1,22 @@
 <script setup lang="ts">
 defineProps<{
   to: string;
+  disabled?: boolean;
 }>();
 
 </script>
 
 <template>
-  <router-link class="router" :to="to">
+  <router-link
+    v-if="!disabled"
+    class="nav-link"
+    :to="to"
+    active-class="active"
+    exact-active-class="active"
+  >
     <slot />
   </router-link>
+  <span v-else class="nav-link disabled" aria-disabled="true" tabindex="-1">
+    <slot />
+  </span>
 </template>
-
-<style scoped>
-.router {
-    color: var(--indigo-11);
-    text-decoration: underline;
-    cursor: pointer;
-}
-
-.router:hover {
-    color: var(--indigo-12);
-}
-</style>

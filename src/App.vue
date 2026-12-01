@@ -1,24 +1,54 @@
 <script setup lang="ts">
 import Header from './Components/Header.vue';
 import Footer from './Components/Footer.vue';
+import Menu from './Components/Menu.vue';
+import { ref } from "vue";
+import { invoke } from "@tauri-apps/api/core";
+import { onMounted } from "vue";
+
+const isDockerRunning = ref(false);
+
+const checkDockerStatus = async () => {
+  isDockerRunning.value = await invoke<boolean>("is_docker_running");
+}
+
+const updateDockerStatus = (running: boolean) => {
+  isDockerRunning.value = running;
+}
+
+onMounted(() => {
+  checkDockerStatus();
+});
 
 </script>
 
 <template>
-  <main>
-    <Header />
-    <router-view />
+  <div class="app-shell">
+    <Header :is-docker-running="isDockerRunning" />
+    <div class="app-layout d-flex flex-column flex-md-row flex-grow-1">
+      <Menu :isDockerRunning="isDockerRunning" />
+      <div class="view-content flex-grow-1">
+        <router-view v-slot="{ Component }">
+          <component :is="Component" @docker-status-change="updateDockerStatus" />
+        </router-view>
+      </div>
+    </div>
     <Footer />
-  </main>
+  </div>
 </template>
 
 <style scoped>
-main {
-    background-color: var(--body-bg);
-    color: var(--indigo-12);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
+.app-shell {
+  background-color: var(--body-bg);
+  color: var(--high-contrast-text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.view-content {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2rem);
 }
 
 </style>

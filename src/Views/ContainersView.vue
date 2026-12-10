@@ -2,7 +2,10 @@
 import { ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { onMounted } from "vue";
-import Refresh from '../Components/Refresh.vue';
+import Refresh from '../Components/Icons/Refresh.vue';
+import Start from '../Components/Icons/Start.vue';
+import Stop from '../Components/Icons/Stop.vue';
+import Delete from '../Components/Icons/Delete.vue';
 
 interface DockerContainer {
   ID: string;
@@ -42,6 +45,46 @@ const refreshContainers = async () => {
   }
 }
 
+const isContainerNotRunning = (container: DockerContainer): boolean => {
+  return container.State !== "running";
+}
+
+const startContainer = async (containerId: string) => {
+  try {
+    await invoke("start_container", { containerId });
+    await getContainers();
+  } catch (error) {
+    console.error(`Erreur lors du démarrage du conteneur ${containerId} :`, error);
+  }
+}
+
+const stopContainer = async (containerId: string) => {
+  try {
+    await invoke("stop_container", { containerId });
+    await getContainers();
+  } catch (error) {
+    console.error(`Erreur lors de l'arrêt du conteneur ${containerId} :`, error);
+  }
+}
+
+const restartContainer = async (containerId: string) => {
+  try {
+    await invoke("restart_container", { containerId });
+    await getContainers();
+  } catch (error) {
+    console.error(`Erreur lors du redémarrage du conteneur ${containerId} :`, error);
+  }
+}
+
+const removeContainer = async (containerId: string) => {
+  try {
+    await invoke("remove_container", { containerId });
+    await getContainers();
+  } catch (error) {
+    console.error(`Erreur lors de la suppression du conteneur ${containerId} :`, error);
+  }
+}
+
 onMounted(() => {
   getContainers();
 });
@@ -68,31 +111,38 @@ onMounted(() => {
       <p>Rafraîchissement des conteneurs...</p>
     </div>
 
-    <div v-else-if="containers.length > 0">
-      <div class="table-responsive table-container">
-        <table class="table table-striped table-hover data-table align-middle mb-0">
-        <thead>
+    <div v-else-if="containers.length > 0 && !isRefreshing && !isLoading" class="table-container table-responsive">
+      <table class="table table-hover align-middle data-table" style="table-layout: fixed;">
+        <thead class="table-light sticky-top">
           <tr>
-            <th>ID</th>
-            <th>Nom</th>
-            <th>Image</th>
-            <th>État</th>
-            <th>Status</th>
-            <th>Ports</th>
+            <th style="width: 5%;">ID</th>
+            <th style="width: 5%;">Nom</th>
+            <th style="width: 5%;">Image</th>
+            <th style="width: 3%;">État</th>
+            <th style="width: 8%;">Status</th>
+            <th style="width: 8%;">Ports</th>
+            <th style="width: 5%;">Actions</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="container in containers" :key="container.ID">
-            <td>{{ container.ID }}</td>
-            <td>{{ container.Names }}</td>
-            <td>{{ container.Image }}</td>
-            <td>{{ container.State }}</td>
-            <td>{{ container.Status }}</td>
-            <td>{{ container.Ports }}</td>
+            <td class="text-truncate">{{ container.ID ? container.ID : 'Aucun ID' }}</td>
+            <td class="text-truncate">{{ container.Names ? container.Names : 'Aucun nom' }}</td>
+            <td class="text-truncate">{{ container.Image ? container.Image : 'Aucune image' }}</td>
+            <td class="text-truncate">{{ container.State ? container.State : 'Aucun état' }}</td>
+            <td class="text-truncate">{{ container.Status ? container.Status : 'Aucun status' }}</td>
+            <td class="text-truncate">{{ container.Ports ? container.Ports : 'Aucun port' }}</td>
+            <td>
+              <div class="d-flex gap-3">
+                <Start v-if="isContainerNotRunning(container)" @start="startContainer(container.ID)" />
+                <Stop v-else @stop="stopContainer(container.ID)" />
+                <Refresh @refresh="restartContainer(container.ID)" />
+                <Delete @delete="removeContainer(container.ID)" />
+              </div>
+            </td>
           </tr>
         </tbody>
-        </table>
-      </div>
+      </table>
     </div>
   </main>
 </template>
@@ -100,34 +150,39 @@ onMounted(() => {
 <style>
 
 .table-container {
-    overflow: hidden;
-    border: 1px solid var(--ui-border);
-    border-radius: 0.75rem;
-    background-color: var(--subtle-background);
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.75rem;
+  background-color: var(--subtle-background);
 }
 
 .data-table {
-    --bs-table-color: var(--high-contrast-text);
-    --bs-table-bg: var(--ui-element-background);
-    --bs-table-border-color: var(--ui-border);
-    --bs-table-striped-color: var(--high-contrast-text);
-    --bs-table-striped-bg: var(--subtle-background);
-    --bs-table-hover-color: var(--high-contrast-text);
-    --bs-table-hover-bg: var(--hovered-ui-background);
-    color: var(--high-contrast-text);
+  --bs-table-color: var(--high-contrast-text);
+  --bs-table-bg: var(--ui-element-background);
+  --bs-table-border-color: var(--ui-border);
+  --bs-table-striped-color: var(--high-contrast-text);
+  --bs-table-striped-bg: var(--subtle-background);
+  --bs-table-hover-color: var(--high-contrast-text);
+  --bs-table-hover-bg: var(--hovered-ui-background);
+  color: var(--high-contrast-text);
 }
 
 .data-table thead th {
-    color: var(--high-contrast-text);
-    background-color: var(--solid-background);
-    font-weight: 600;
-    white-space: nowrap;
+  color: var(--high-contrast-text);
+  border-color: var(--ui-border);
+  background-color: var(--solid-background);
+  font-weight: 600;
 }
 
 .data-table tbody td {
-    vertical-align: middle;
-    background-color: var(--subtle-background);
-    color: var(--high-contrast-text);
+  border-color: var(--ui-border);
+  background-color: var(--subtle-background);
+  color: var(--high-contrast-text);
+  height: 100%;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 </style>

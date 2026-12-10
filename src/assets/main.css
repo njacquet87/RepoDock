@@ -53,4 +53,40 @@
 	--yellow-8: #836a21;
 	--yellow-11: #f5e147;
 	--yellow-12: #f6eeb4;
+
+	.icon {
+		width: 30px;
+		height: 30px;
+	}
+
+	.icon:hover {
+		cursor: pointer;
+	}
+
+	.icon-success {
+		color: var(--green-11);
+	}
+
+	.icon-success:hover {
+		color: var(--green-12);
+		cursor: pointer;
+	}
+
+	.icon-warning {
+		color: var(--yellow-11);
+	}
+
+	.icon-warning:hover {
+		color: var(--yellow-12);
+		cursor: pointer;
+	}
+
+	.icon-danger {
+		color: var(--red-11);
+	}
+
+	.icon-danger:hover {
+		color: var(--red-12);
+		cursor: pointer;
+	}
 }

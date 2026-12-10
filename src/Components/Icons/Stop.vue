@@ -1,0 +1,22 @@
+<script setup lang="ts">
+
+const emit = defineEmits<{
+  (e: 'stop'): void;
+}>();
+
+const stop = () => {
+  emit('stop');
+};
+
+</script>
+
+<template>
+    <div @click="stop" class="icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="bi bi-pause-fill icon-warning" viewBox="0 0 16 16">
+            <path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5m5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5"/>
+        </svg>
+    </div>
+</template>
+
+<style scoped>
+</style>

@@ -7,6 +7,7 @@ import AppButton from '../Components/AppButton.vue';
 const isDockerRunning = ref(false);
 const isStarting = ref(false);
 const isStopping = ref(false);
+const isRestarting = ref(false);
 const emit = defineEmits<{
   (event: "docker-status-change", running: boolean): void;
 }>();
@@ -42,6 +43,19 @@ const stopDocker = async () => {
   }
 }
 
+const restartDocker = async () => {
+  isRestarting.value = true;
+
+  try {
+    await invoke("restart_docker");
+    await checkDockerStatus();
+  } catch (error) {
+    console.error("Erreur lors du redémarrage de Docker :", error);
+  } finally {
+    isRestarting.value = false;
+  }
+}
+
 onMounted(() => {
   checkDockerStatus();
 });
@@ -54,7 +68,10 @@ onMounted(() => {
       <h1>Bienvenue sur RepoDock</h1>
       <div class="d-flex flex-column align-items-center gap-3">
         <p>Docker est en cours d'exécution.</p>
-        <AppButton @click="stopDocker" :variant="'danger'" :disabled="isStopping" :width="200">{{ isStopping ? 'Arrêt en cours...' : 'Arrêter Docker' }}</AppButton>
+        <div class="d-flex gap-3">
+          <AppButton @click="stopDocker" :variant="'danger'" :disabled="isStopping" :width="200">{{ isStopping ? 'Arrêt en cours...' : 'Arrêter Docker' }}</AppButton>
+          <AppButton @click="restartDocker" :variant="'warning'" :disabled="isRestarting" :width="200">{{ isRestarting ? 'Redémarrage en cours...' : 'Redémarrer Docker' }}</AppButton>
+        </div>
       </div>
     </div>
     <div v-else>

@@ -86,6 +86,81 @@ fn stop_docker() -> Result<String, String> {
     }
 }
 
+#[tauri::command]
+fn restart_docker() -> Result<String, String> {
+    let output = Command::new("pkexec")
+        .args(["systemctl", "restart", "docker"])
+        .output()
+        .map_err(|e| format!("Impossible de lancer pkexec : {}", e))?;
+
+    if output.status.success() {
+        Ok("Docker redémarré avec succès.".to_string())
+    } else {
+        let err = String::from_utf8_lossy(&output.stderr);
+        Err(format!("Erreur au redémarrage de Docker : {}", err))
+    }
+}
+
+#[tauri::command]
+fn start_container(container_id: String) -> Result<String, String> {
+    let output = Command::new("docker")
+        .args(["start", &container_id])
+        .output()
+        .map_err(|e| format!("Impossible d'exécuter docker : {}", e))?;
+
+    if output.status.success() {
+        Ok(format!("Conteneur {} démarré avec succès.", container_id))
+    } else {
+        let err = String::from_utf8_lossy(&output.stderr);
+        Err(format!("Erreur au démarrage du conteneur {} : {}", container_id, err))
+    }
+}
+
+#[tauri::command]
+fn stop_container(container_id: String) -> Result<String, String> {
+    let output = Command::new("docker")
+        .args(["stop", &container_id])
+        .output()
+        .map_err(|e| format!("Impossible d'exécuter docker : {}", e))?;
+
+    if output.status.success() {
+        Ok(format!("Conteneur {} arrêté avec succès.", container_id))
+    } else {
+        let err = String::from_utf8_lossy(&output.stderr);
+        Err(format!("Erreur à l'arrêt du conteneur {} : {}", container_id, err))
+    }
+}
+
+#[tauri::command]
+fn restart_container(container_id: String) -> Result<String, String> {
+    let output = Command::new("docker")
+        .args(["restart", &container_id])
+        .output()
+        .map_err(|e| format!("Impossible d'exécuter docker : {}", e))?;
+
+    if output.status.success() {
+        Ok(format!("Conteneur {} redémarré avec succès.", container_id))
+    } else {
+        let err = String::from_utf8_lossy(&output.stderr);
+        Err(format!("Erreur au redémarrage du conteneur {} : {}", container_id, err))
+    }
+}
+
+#[tauri::command]
+fn remove_container(container_id: String) -> Result<String, String> {
+    let output = Command::new("docker")
+        .args(["rm", &container_id])
+        .output()
+        .map_err(|e| format!("Impossible d'exécuter docker : {}", e))?;
+
+    if output.status.success() {
+        Ok(format!("Conteneur {} supprimé avec succès.", container_id))
+    } else {
+        let err = String::from_utf8_lossy(&output.stderr);
+        Err(format!("Erreur à la suppression du conteneur {} : {}", container_id, err))
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -94,7 +169,12 @@ pub fn run() {
             is_docker_running,
             get_containers,
             start_docker,
-            stop_docker
+            stop_docker,
+            restart_docker,
+            start_container,
+            stop_container,
+            restart_container,
+            remove_container,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

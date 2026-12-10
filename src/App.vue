@@ -23,6 +23,9 @@ onMounted(() => {
 </script>
 
 <template>
+
+  <!-- TODO: Create an app icon -->
+
   <div class="app-shell">
     <Header :is-docker-running="isDockerRunning" />
     <div class="app-layout d-flex flex-column flex-md-row flex-grow-1">

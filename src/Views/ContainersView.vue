@@ -6,6 +6,8 @@ import Refresh from '../Components/Icons/Refresh.vue';
 import Start from '../Components/Icons/Start.vue';
 import Stop from '../Components/Icons/Stop.vue';
 import Delete from '../Components/Icons/Delete.vue';
+import Follow from '../Components/Icons/Follow.vue';
+import { openUrl } from "@tauri-apps/plugin-opener";
 
 interface DockerContainer {
   ID: string;
@@ -85,6 +87,28 @@ const removeContainer = async (containerId: string) => {
   }
 }
 
+const followContainerPort = async (container: DockerContainer) => {
+  if (!container.Ports) {
+    console.error(`Le conteneur ${container.ID} n'a pas de ports exposés.`);
+    return;
+  }
+
+  const portMatch = container.Ports.match(/(\d+)->/);
+  if (!portMatch) {
+    console.error(`Impossible d'extraire le port du conteneur ${container.ID}.`);
+    return;
+  }
+
+  const port = portMatch[1];
+  const url = `http://localhost:${port}`;
+
+  try {
+    await openUrl(url);
+  } catch (error) {
+    console.error(`Impossible d'ouvrir l'URL ${url} pour le conteneur ${container.ID} :`, error);
+  }
+}
+
 onMounted(() => {
   getContainers();
 });
@@ -102,9 +126,12 @@ onMounted(() => {
       <p>Aucun conteneur trouvé.</p>
     </div>
 
-    <div v-else class="d-flex">
-      <Refresh @refresh="refreshContainers" />
-      <p>Nombre de conteneurs : {{ containers.length }}</p>
+    <div v-else class="gap-3 align-items-center mb-4">
+      Nombre de conteneurs : {{ containers.length }}
+      <div class="d-flex align-items-center gap-1">
+        Rechager les conteneurs
+        <Refresh @refresh="refreshContainers" />
+      </div>
     </div>
 
     <div v-if="isRefreshing">
@@ -112,15 +139,15 @@ onMounted(() => {
     </div>
 
     <div v-else-if="containers.length > 0 && !isRefreshing && !isLoading" class="table-container table-responsive">
-      <table class="table table-hover align-middle data-table" style="table-layout: fixed;">
+      <table class="table table-hover align-middle data-table w-100" style="table-layout: fixed;">
         <thead class="table-light sticky-top">
           <tr>
             <th style="width: 5%;">ID</th>
             <th style="width: 5%;">Nom</th>
-            <th style="width: 5%;">Image</th>
+            <th style="width: 4%;">Image</th>
             <th style="width: 3%;">État</th>
-            <th style="width: 8%;">Status</th>
-            <th style="width: 8%;">Ports</th>
+            <th style="width: 4%;">Status</th>
+            <th style="width: 6%;">Ports</th>
             <th style="width: 5%;">Actions</th>
           </tr>
         </thead>
@@ -137,6 +164,7 @@ onMounted(() => {
                 <Start v-if="isContainerNotRunning(container)" @start="startContainer(container.ID)" />
                 <Stop v-else @stop="stopContainer(container.ID)" />
                 <Refresh @refresh="restartContainer(container.ID)" />
+                <Follow :disabled="isContainerNotRunning(container)" @follow="followContainerPort(container)" />
                 <Delete @delete="removeContainer(container.ID)" />
               </div>
             </td>
@@ -144,6 +172,12 @@ onMounted(() => {
         </tbody>
       </table>
     </div>
+
+    <!-- TODO: Add modals for each icons (when clicked and when the action is triggered) -->
+    <!-- TODO: can select and manage multiple containers with selection -->
+    <!-- TODO: Add search and filter functionality -->
+    <!-- TODO: Can click on images -->
+
   </main>
 </template>
 

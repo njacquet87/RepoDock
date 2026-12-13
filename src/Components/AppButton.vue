@@ -28,6 +28,7 @@ withDefaults(defineProps<{
   cursor: pointer;
   transition: opacity 0.15s, background-color 0.15s;
   color: var(--color);
+  box-shadow: 1.5px 5px 0 var(--border);
 }
 
 .btn:hover:not(:disabled) {
@@ -38,6 +39,9 @@ withDefaults(defineProps<{
 
 .btn:active:not(:disabled) {
   background-color: var(--bg-active);
+  box-shadow: none;
+  transform: translateY(5px);
+
 }
 
 .btn:disabled {

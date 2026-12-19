@@ -1,11 +1,4 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { invoke } from "@tauri-apps/api/core";
-import { onMounted } from "vue";
-
-const volumes = ref<string[]>([]);
-const isLoading = ref(false);
-const isRefreshing = ref(false);
 
 //TODO: Add a function to get the list of volumes from Docker
 

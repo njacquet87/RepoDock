@@ -1,5 +1,5 @@
-use std::process::Command;
 use crate::domain::container::DockerContainer;
+use std::process::Command;
 
 #[tauri::command]
 pub fn get_containers() -> Result<Vec<DockerContainer>, String> {
@@ -20,15 +20,13 @@ pub fn get_containers() -> Result<Vec<DockerContainer>, String> {
         if line.trim().is_empty() {
             continue;
         }
-        let container: DockerContainer = serde_json::from_str(line)
-            .map_err(|e| format!("Erreur de parsing JSON : {}", e))?;
+        let container: DockerContainer =
+            serde_json::from_str(line).map_err(|e| format!("Erreur de parsing JSON : {}", e))?;
         containers.push(container);
     }
 
     Ok(containers)
 }
-
-
 
 #[tauri::command]
 pub fn start_container(container_id: String) -> Result<String, String> {
@@ -41,7 +39,10 @@ pub fn start_container(container_id: String) -> Result<String, String> {
         Ok(format!("Conteneur {} démarré avec succès.", container_id))
     } else {
         let err = String::from_utf8_lossy(&output.stderr);
-        Err(format!("Erreur au démarrage du conteneur {} : {}", container_id, err))
+        Err(format!(
+            "Erreur au démarrage du conteneur {} : {}",
+            container_id, err
+        ))
     }
 }
 
@@ -56,7 +57,10 @@ pub fn stop_container(container_id: String) -> Result<String, String> {
         Ok(format!("Conteneur {} arrêté avec succès.", container_id))
     } else {
         let err = String::from_utf8_lossy(&output.stderr);
-        Err(format!("Erreur à l'arrêt du conteneur {} : {}", container_id, err))
+        Err(format!(
+            "Erreur à l'arrêt du conteneur {} : {}",
+            container_id, err
+        ))
     }
 }
 
@@ -71,7 +75,10 @@ pub fn restart_container(container_id: String) -> Result<String, String> {
         Ok(format!("Conteneur {} redémarré avec succès.", container_id))
     } else {
         let err = String::from_utf8_lossy(&output.stderr);
-        Err(format!("Erreur au redémarrage du conteneur {} : {}", container_id, err))
+        Err(format!(
+            "Erreur au redémarrage du conteneur {} : {}",
+            container_id, err
+        ))
     }
 }
 
@@ -86,6 +93,9 @@ pub fn remove_container(container_id: String) -> Result<String, String> {
         Ok(format!("Conteneur {} supprimé avec succès.", container_id))
     } else {
         let err = String::from_utf8_lossy(&output.stderr);
-        Err(format!("Erreur à la suppression du conteneur {} : {}", container_id, err))
+        Err(format!(
+            "Erreur à la suppression du conteneur {} : {}",
+            container_id, err
+        ))
     }
 }

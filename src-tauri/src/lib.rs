@@ -1,9 +1,8 @@
 mod command;
 mod domain;
 
-use command::docker_command::{ * };
-use command::container_command::{ * };
-
+use command::container_command::*;
+use command::docker_command::*;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {

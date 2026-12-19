@@ -44,13 +44,21 @@ onMounted(() => {
 .app-shell {
   background-color: var(--body-bg);
   color: var(--high-contrast-text);
-  min-height: 100vh;
+  height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.app-layout {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .view-content {
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
   padding: clamp(1rem, 3vw, 2rem);
 }
 

@@ -47,12 +47,10 @@ pub fn restart_docker() -> Result<String, String> {
 
 #[tauri::command]
 pub fn is_docker_running() -> bool {
-    let output = Command::new("docker")
-        .args(["info"])
-        .output();
+    let output = Command::new("docker").args(["info"]).output();
 
     match output {
         Ok(out) => out.status.success(),
-        Err(_) => false,                 
+        Err(_) => false,
     }
 }

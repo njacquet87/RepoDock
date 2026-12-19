@@ -15,6 +15,7 @@ const isLoading = ref(false);
 const isRefreshing = ref(false);
 const isFollowing = ref(false);
 const isDeleting = ref(false);
+const containerToDelete = ref<DockerContainer | null>(null);
 const url = ref('');
 
 const {
@@ -91,16 +92,24 @@ const restartContainer = async (containerId: string) => {
   }
 }
 
-const removeContainer = async (containerId: string) => {
+const openDeleteModal = (container: DockerContainer) => {
+  containerToDelete.value = container;
   isDeleting.value = true;
+}
+
+const closeDeleteModal = () => {
+  isDeleting.value = false;
+  containerToDelete.value = null;
+}
+
+const removeContainer = async (containerId: string) => {
+  closeDeleteModal();
 
   try {
     await invoke("remove_container", { containerId });
     await getContainers();
   } catch (error) {
     console.error(`Erreur lors de la suppression du conteneur ${containerId} :`, error);
-  } finally {
-    isDeleting.value = false;
   }
 }
 
@@ -201,7 +210,7 @@ onMounted(() => {
                 <Stop v-else @stop="stopContainer(container.ID)" />
                 <Refresh @refresh="restartContainer(container.ID)" />
                 <Follow :disabled="isContainerNotRunning(container)" @follow="followContainerPort(container)" />
-                <Delete @delete="removeContainer(container.ID)" />
+                <Delete @delete="openDeleteModal(container)" />
               </div>
             </td>
           </tr>
@@ -245,12 +254,7 @@ onMounted(() => {
               <input v-model="filters.ports" type="search" class="table-filter-control" placeholder="Port..." aria-label="Rechercher par port" />
             </td>
             <td>
-              <button
-                type="button"
-                class="table-filter-reset"
-                :disabled="!hasActiveFilters"
-                @click="resetFilters"
-              >
+              <button type="button" class="table-filter-reset" :disabled="!hasActiveFilters" @click="resetFilters">
                 Réinitialiser
               </button>
             </td>
@@ -260,10 +264,12 @@ onMounted(() => {
     </div>
 
     <BaseModal v-if="isFollowing" :title="`Voulez-vous vraiment aller à l'adresse ${url} ?`" :subtitle="`Votre navigateur va ouvrir cette adresse dans un nouvel onglet.`" confirmText="Oui" cancelText="Non" @confirm="confirmFollowUrl" @cancel="isFollowing = false"/>
+    <BaseModal v-if="isDeleting && containerToDelete" :title="`Voulez-vous vraiment supprimer le conteneur « ${containerToDelete.Names || containerToDelete.ID} » ?`" subtitle="Cette action est irréversible." confirmText="Supprimer" cancelText="Non" @confirm="removeContainer(containerToDelete.ID)" @cancel="closeDeleteModal"/>
     
-    <!-- TODO: can select and manage multiple containers with selection -->
+    <!-- TODO: can select and manage multiple containers with selection and modal to confirm -->
+    <!-- add modal when stop container -->
     <!-- TODO: add toaster -->
-    <!-- TODO: Can click on images -->
+    <!-- TODO: Can click on images with modal to confirm -->
 
   </main>
 </template>

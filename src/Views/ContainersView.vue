@@ -17,6 +17,8 @@ const isFollowing = ref(false);
 const isDeleting = ref(false);
 const containerToDelete = ref<DockerContainer | null>(null);
 const url = ref('');
+const isStopping = ref(false);
+const containerToStop = ref<DockerContainer | null>(null);
 
 const {
   filters,
@@ -28,20 +30,12 @@ const {
   resetFilters,
 } = useContainerFilters(containers);
 
-const fetchContainers = async () => {
+const getContainers = async () => {
   try {
     const result = await invoke("get_containers");
     containers.value = result as DockerContainer[];
   } catch (error) {
     console.error("Erreur lors de la récupération des conteneurs Docker :", error);
-  }
-}
-
-const getContainers = async () => {
-  isLoading.value = true;
-
-  try {
-    await fetchContainers();
   } finally {
     isLoading.value = false;
   }
@@ -55,7 +49,7 @@ const refreshContainers = async () => {
   isRefreshing.value = true;
 
   try {
-    await fetchContainers();
+    await getContainers();
   } finally {
     isRefreshing.value = false;
   }
@@ -74,12 +68,24 @@ const startContainer = async (containerId: string) => {
   }
 }
 
-const stopContainer = async (containerId: string) => {
+const openStopModal = (container: DockerContainer) => {
+  containerToStop.value = container;
+  isStopping.value = true;
+}
+
+const closeStopModal = () => {
+  containerToStop.value = null;
+  isStopping.value = false;
+}
+
+const stopContainer = async (container: DockerContainer) => {
   try {
-    await invoke("stop_container", { containerId });
+    await invoke("stop_container", { containerId: container.ID });
     await getContainers();
   } catch (error) {
-    console.error(`Erreur lors de l'arrêt du conteneur ${containerId} :`, error);
+    console.error(`Erreur lors de l'arrêt du conteneur ${container.ID} :`, error);
+  } finally {
+    closeStopModal();
   }
 }
 
@@ -98,18 +104,18 @@ const openDeleteModal = (container: DockerContainer) => {
 }
 
 const closeDeleteModal = () => {
-  isDeleting.value = false;
   containerToDelete.value = null;
+  isDeleting.value = false;
 }
 
-const removeContainer = async (containerId: string) => {
-  closeDeleteModal();
-
+const removeContainer = async (container: DockerContainer) => {
   try {
-    await invoke("remove_container", { containerId });
+    await invoke("remove_container", {  containerId: container.ID });
     await getContainers();
   } catch (error) {
-    console.error(`Erreur lors de la suppression du conteneur ${containerId} :`, error);
+    console.error(`Erreur lors de la suppression du conteneur ${container.ID} :`, error);
+  } finally {
+    closeDeleteModal();
   }
 }
 
@@ -207,7 +213,7 @@ onMounted(() => {
             <td>
               <div class="d-flex gap-3">
                 <Start v-if="isContainerNotRunning(container)" @start="startContainer(container.ID)" />
-                <Stop v-else @stop="stopContainer(container.ID)" />
+                <Stop v-else @stop="openStopModal(container)" />
                 <Refresh @refresh="restartContainer(container.ID)" />
                 <Follow :disabled="isContainerNotRunning(container)" @follow="followContainerPort(container)" />
                 <Delete @delete="openDeleteModal(container)" />
@@ -264,10 +270,10 @@ onMounted(() => {
     </div>
 
     <BaseModal v-if="isFollowing" :title="`Voulez-vous vraiment aller à l'adresse ${url} ?`" :subtitle="`Votre navigateur va ouvrir cette adresse dans un nouvel onglet.`" confirmText="Oui" cancelText="Non" @confirm="confirmFollowUrl" @cancel="isFollowing = false"/>
-    <BaseModal v-if="isDeleting && containerToDelete" :title="`Voulez-vous vraiment supprimer le conteneur « ${containerToDelete.Names || containerToDelete.ID} » ?`" subtitle="Cette action est irréversible." confirmText="Supprimer" cancelText="Non" @confirm="removeContainer(containerToDelete.ID)" @cancel="closeDeleteModal"/>
-    
+    <BaseModal v-if="isDeleting && containerToDelete" :title="`Supprimer « ${containerToDelete.Names || containerToDelete.ID} » ?`" subtitle="Cette action est irréversible." confirmText="Supprimer" cancelText="Non" @confirm="removeContainer(containerToDelete)" @cancel="closeDeleteModal"/>
+    <BaseModal v-if="isStopping && containerToStop" :title="`Arrêter « ${containerToStop.Names || containerToStop.ID} » ?`" confirmText="Arrêter" cancelText="Non" @confirm="stopContainer(containerToStop)" @cancel="closeStopModal"/>
+
     <!-- TODO: can select and manage multiple containers with selection and modal to confirm -->
-    <!-- add modal when stop container -->
     <!-- TODO: add toaster -->
     <!-- TODO: Can click on images with modal to confirm -->
 

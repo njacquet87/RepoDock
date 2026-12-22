@@ -30,6 +30,15 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDI1RjI4RjUzNTExNUI5NjIKUldSaXVSVlJVNC95Slk2bUFqeExSbHVwdWk2ZCt1UmlaSmJkRCtITmxhMi9vektacDNZaW5UZngK",
+      "endpoints": [
+        "https://github.com/njacquet87/RepoDock/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

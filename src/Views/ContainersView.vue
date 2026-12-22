@@ -1,45 +1,32 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import { invoke } from "@tauri-apps/api/core";
-import Refresh from '../Components/Icons/Refresh.vue';
-import Start from '../Components/Icons/Start.vue';
-import Stop from '../Components/Icons/Stop.vue';
-import Delete from '../Components/Icons/Delete.vue';
-import Follow from '../Components/Icons/Follow.vue';
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { useContainerFilters, type DockerContainer } from "../composables/useContainerFilters";
-import BaseModal from '../Components/Modals/BaseModal.vue';
+import Refresh from "../Components/Icons/Refresh.vue";
+import Start from "../Components/Icons/Start.vue";
+import Stop from "../Components/Icons/Stop.vue";
+import Delete from "../Components/Icons/Delete.vue";
+import Follow from "../Components/Icons/Follow.vue";
+import BaseModal from "../Components/Modals/BaseModal.vue";
+import { useContainerFilters } from "../Composables/Containers/useContainerFilters";
+import { useSelection } from "../Composables/useSelection";
+import { useContainerActions } from "../Composables/Containers/useContainerActions";
+import { containerService, isContainerRunning } from "../Services/containerService";
+import { DockerContainer } from "../Interfaces/DockerContainers";
 
 const containers = ref<DockerContainer[]>([]);
-const isLoading = ref(false);
+const isLoading = ref(true);
 const isRefreshing = ref(false);
-const isFollowing = ref(false);
-const isDeleting = ref(false);
-const containerToDelete = ref<DockerContainer | null>(null);
-const url = ref('');
-const isStopping = ref(false);
-const containerToStop = ref<DockerContainer | null>(null);
-
-const {
-  filters,
-  availableNumbers,
-  availableStates,
-  availableStatuses,
-  filteredContainers,
-  hasActiveFilters,
-  resetFilters,
-} = useContainerFilters(containers);
+const lastUpdated = ref<Date | null>(null);
 
 const getContainers = async () => {
   try {
-    const result = await invoke("get_containers");
-    containers.value = result as DockerContainer[];
+    containers.value = await containerService.fetchAll();
+    lastUpdated.value = new Date();
   } catch (error) {
     console.error("Erreur lors de la récupération des conteneurs Docker :", error);
   } finally {
     isLoading.value = false;
   }
-}
+};
 
 const refreshContainers = async () => {
   if (isRefreshing.value || isLoading.value) {
@@ -47,105 +34,28 @@ const refreshContainers = async () => {
   }
 
   isRefreshing.value = true;
-
   try {
     await getContainers();
   } finally {
     isRefreshing.value = false;
   }
-}
+};
 
-const isContainerNotRunning = (container: DockerContainer): boolean => {
-  return container.State !== "running";
-}
+const {filters, availableNumbers, availableStates, availableStatuses, filteredContainers, hasActiveFilters, resetFilters,} = useContainerFilters(containers);
 
-const startContainer = async (containerId: string) => {
-  try {
-    await invoke("start_container", { containerId });
-    await getContainers();
-  } catch (error) {
-    console.error(`Erreur lors du démarrage du conteneur ${containerId} :`, error);
-  }
-}
+const {selectedIds: selectedContainerIds, hasSelection, areAllFilteredSelected: areAllFilteredContainersSelected, toggleSelectAllFiltered: toggleSelectAllFilteredContainers, keepOnlyFailed, resetSelection: resetSelectedContainers,} = useSelection(filteredContainers, (container) => container.ID);
 
-const openStopModal = (container: DockerContainer) => {
-  containerToStop.value = container;
-  isStopping.value = true;
-}
+const {modalProps, requestAction, requestFollow, confirmModal, closeModal,} = useContainerActions({
+  containers,
+  selectedIds: selectedContainerIds,
+  refresh: getContainers,
+  onBulkDone: keepOnlyFailed,
+});
 
-const closeStopModal = () => {
-  containerToStop.value = null;
-  isStopping.value = false;
-}
-
-const stopContainer = async (container: DockerContainer) => {
-  try {
-    await invoke("stop_container", { containerId: container.ID });
-    await getContainers();
-  } catch (error) {
-    console.error(`Erreur lors de l'arrêt du conteneur ${container.ID} :`, error);
-  } finally {
-    closeStopModal();
-  }
-}
-
-const restartContainer = async (containerId: string) => {
-  try {
-    await invoke("restart_container", { containerId });
-    await getContainers();
-  } catch (error) {
-    console.error(`Erreur lors du redémarrage du conteneur ${containerId} :`, error);
-  }
-}
-
-const openDeleteModal = (container: DockerContainer) => {
-  containerToDelete.value = container;
-  isDeleting.value = true;
-}
-
-const closeDeleteModal = () => {
-  containerToDelete.value = null;
-  isDeleting.value = false;
-}
-
-const removeContainer = async (container: DockerContainer) => {
-  try {
-    await invoke("remove_container", {  containerId: container.ID });
-    await getContainers();
-  } catch (error) {
-    console.error(`Erreur lors de la suppression du conteneur ${container.ID} :`, error);
-  } finally {
-    closeDeleteModal();
-  }
-}
-
-const followContainerPort = (container: DockerContainer) => {
-  if (!container.Ports) {
-    console.error(`Le conteneur ${container.ID} n'a pas de ports exposés.`);
-    return;
-  }
-
-  const portMatch = container.Ports.match(/(\d+)->/);
-  if (!portMatch) {
-    console.error(`Impossible d'extraire le port du conteneur ${container.ID}.`);
-    return;
-  }
-
-  const port = portMatch[1];
-  url.value = `http://localhost:${port}`;
-  isFollowing.value = true;
-}
-
-const confirmFollowUrl = async () => {
-  const targetUrl = url.value;
-  isFollowing.value = false;
-
-  try {
-    await openUrl(targetUrl);
-  } catch (error) {
-    console.error(`Impossible d'ouvrir l'URL ${targetUrl} :`, error);
-  }
-}
+const resetAll = () => {
+  resetFilters();
+  resetSelectedContainers();
+};
 
 onMounted(() => {
   getContainers();
@@ -166,19 +76,21 @@ onMounted(() => {
 
     <div v-else class="d-flex flex-wrap align-items-center gap-3 mb-3">
       <span class="pill flex-shrink-0">
-        <div v-if="hasActiveFilters">
+        <span v-if="hasActiveFilters">
           {{ filteredContainers.length }} / {{ containers.length }} conteneurs
-        </div>
-        <div v-else>
+        </span>
+        <span v-else>
           {{ containers.length }} conteneurs
-        </div>
+        </span>
       </span>
+
       <button type="button" class="refresh-btn flex-shrink-0" :disabled="isRefreshing" @click="refreshContainers">
         <Refresh :spinning="isRefreshing" :size="18" />
         <span>{{ isRefreshing ? 'Actualisation…' : 'Actualiser' }}</span>
       </button>
+
       <div>
-        Dernière actualisation : {{ new Date().toLocaleTimeString() }}
+        Dernière actualisation : {{ lastUpdated ? lastUpdated.toLocaleTimeString() : '—' }}
       </div>
     </div>
 
@@ -186,7 +98,10 @@ onMounted(() => {
       <table class="table table-hover align-middle data-table w-100" :class="{ 'is-refreshing': isRefreshing }" :inert="isRefreshing" style="table-layout: fixed;">
         <thead class="table-light sticky-top">
           <tr>
-            <th class="w-1">N°</th>
+            <th class="w-1">
+              <input type="checkbox" :checked="areAllFilteredContainersSelected" :disabled="filteredContainers.length === 0" aria-label="Sélectionner tous les conteneurs affichés" @change="toggleSelectAllFilteredContainers"/>
+              N°
+            </th>
             <th class="w-2">ID</th>
             <th class="w-3">Nom</th>
             <th class="w-3">Image</th>
@@ -196,31 +111,37 @@ onMounted(() => {
             <th class="w-3">Actions</th>
           </tr>
         </thead>
+
         <tbody>
           <tr v-if="filteredContainers.length === 0">
             <td colspan="8" class="text-center py-4 empty-filter-row">
               Aucun conteneur ne correspond aux filtres sélectionnés.
             </td>
           </tr>
+
           <tr v-for="container in filteredContainers" :key="container.ID">
-            <td>{{ container.number }}</td>
-            <td class="text-truncate">{{ container.ID ? container.ID : 'Aucun ID' }}</td>
-            <td class="text-truncate">{{ container.Names ? container.Names : 'Aucun nom' }}</td>
-            <td class="text-truncate">{{ container.Image ? container.Image : 'Aucune image' }}</td>
-            <td class="text-truncate">{{ container.State ? container.State : 'Aucun état' }}</td>
-            <td class="text-truncate">{{ container.Status ? container.Status : 'Aucun status' }}</td>
-            <td class="text-truncate">{{ container.Ports ? container.Ports : 'Aucun port' }}</td>
+            <td>
+              <input :id="`container-${container.ID}`" v-model="selectedContainerIds" type="checkbox" :value="container.ID"/>
+              {{ container.number }}
+            </td>
+            <td class="text-truncate">{{ container.ID || 'Aucun ID' }}</td>
+            <td class="text-truncate">{{ container.Names || 'Aucun nom' }}</td>
+            <td class="text-truncate">{{ container.Image || 'Aucune image' }}</td>
+            <td class="text-truncate">{{ container.State || 'Aucun état' }}</td>
+            <td class="text-truncate">{{ container.Status || 'Aucun status' }}</td>
+            <td class="text-truncate">{{ container.Ports || 'Aucun port' }}</td>
             <td>
               <div class="d-flex gap-3">
-                <Start v-if="isContainerNotRunning(container)" @start="startContainer(container.ID)" />
-                <Stop v-else @stop="openStopModal(container)" />
-                <Refresh @refresh="restartContainer(container.ID)" />
-                <Follow :disabled="isContainerNotRunning(container)" @follow="followContainerPort(container)" />
-                <Delete @delete="openDeleteModal(container)" />
+                <Start v-if="!isContainerRunning(container)" @start="requestAction('start', container)"/>
+                <Stop v-else @stop="requestAction('stop', container)"/>
+                <Refresh @refresh="requestAction('restart', container)" />
+                <Follow :disabled="!isContainerRunning(container)" @follow="requestFollow(container)"/>
+                <Delete @delete="requestAction('remove', container)" />
               </div>
             </td>
           </tr>
         </tbody>
+
         <tfoot>
           <tr>
             <td>
@@ -232,13 +153,13 @@ onMounted(() => {
               </select>
             </td>
             <td>
-              <input v-model="filters.id" type="search" class="table-filter-control" placeholder="ID..." aria-label="Rechercher par ID" />
+              <input v-model="filters.id" type="search" class="table-filter-control" placeholder="ID..." aria-label="Rechercher par ID"/>
             </td>
             <td>
-              <input v-model="filters.name" type="search" class="table-filter-control" placeholder="Nom..." aria-label="Rechercher par nom" />
+              <input v-model="filters.name" type="search" class="table-filter-control" placeholder="Nom..." aria-label="Rechercher par nom"/>
             </td>
             <td>
-              <input v-model="filters.image" type="search" class="table-filter-control" placeholder="Image..." aria-label="Rechercher par image" />
+              <input v-model="filters.image" type="search" class="table-filter-control" placeholder="Image..." aria-label="Rechercher par image"/>
             </td>
             <td>
               <select v-model="filters.state" class="table-filter-control" aria-label="Filtrer par état">
@@ -257,10 +178,10 @@ onMounted(() => {
               </select>
             </td>
             <td>
-              <input v-model="filters.ports" type="search" class="table-filter-control" placeholder="Port..." aria-label="Rechercher par port" />
+              <input v-model="filters.ports" type="search" class="table-filter-control" placeholder="Port..." aria-label="Rechercher par port"/>
             </td>
             <td>
-              <button type="button" class="table-filter-reset" :disabled="!hasActiveFilters" @click="resetFilters">
+              <button type="button" class="table-filter-reset" :disabled="!hasActiveFilters && !hasSelection" @click="resetAll">
                 Réinitialiser
               </button>
             </td>
@@ -269,19 +190,13 @@ onMounted(() => {
       </table>
     </div>
 
-    <BaseModal v-if="isFollowing" :title="`Voulez-vous vraiment aller à l'adresse ${url} ?`" :subtitle="`Votre navigateur va ouvrir cette adresse dans un nouvel onglet.`" confirmText="Oui" cancelText="Non" @confirm="confirmFollowUrl" @cancel="isFollowing = false"/>
-    <BaseModal v-if="isDeleting && containerToDelete" :title="`Supprimer « ${containerToDelete.Names || containerToDelete.ID} » ?`" subtitle="Cette action est irréversible." confirmText="Supprimer" cancelText="Non" @confirm="removeContainer(containerToDelete)" @cancel="closeDeleteModal"/>
-    <BaseModal v-if="isStopping && containerToStop" :title="`Arrêter « ${containerToStop.Names || containerToStop.ID} » ?`" confirmText="Arrêter" cancelText="Non" @confirm="stopContainer(containerToStop)" @cancel="closeStopModal"/>
+    <BaseModal v-if="modalProps" v-bind="modalProps" @confirm="confirmModal" @cancel="closeModal"/>
 
-    <!-- TODO: can select and manage multiple containers with selection and modal to confirm -->
-    <!-- TODO: add toaster -->
     <!-- TODO: Can click on images with modal to confirm -->
-
   </main>
 </template>
 
-<style>
-
+<style scoped>
 .containers-view {
   height: 100%;
   min-height: 0;
@@ -464,5 +379,4 @@ select.table-filter-control {
   color: var(--low-contrast-text);
   font-style: italic;
 }
-
 </style>

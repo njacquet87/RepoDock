@@ -1,13 +1,5 @@
 import { computed, reactive, watch, type Ref } from "vue";
-
-export interface DockerContainer {
-  ID: string;
-  Names: string;
-  Image: string;
-  State: string;
-  Status: string;
-  Ports: string;
-}
+import { DockerContainer } from "../../Interfaces/DockerContainers";
 
 export interface NumberedContainer extends DockerContainer {
   number: number;

@@ -6,7 +6,10 @@ defineProps<{
 
 <template>
   <header>
-    <h1 class="h3">RepoDock</h1>
+    <div class="d-flex align-items-center">
+      <img src="../../src-tauri/icons/128x128.png" alt="RepoDock Logo" width="64" height="64" class="me-2" />
+      <h1 class="h3">RepoDock</h1>
+    </div>
     <span class="docker-status" :class="{ 'is-running': isDockerRunning, 'is-stopped': !isDockerRunning }" role="status" aria-live="polite">
       <span class="status-dot" aria-hidden="true"></span>
       {{ isDockerRunning ? 'Docker actif' : 'Docker arrêté' }}
